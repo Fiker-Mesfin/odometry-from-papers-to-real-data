@@ -1,0 +1,3 @@
+ba0e648f7f38d5fb266a6d48b2b0dd21dfe6778d
+2026-12-10T17:15:41+09:00
+Merge pull request #44 from Frank-ZY-Dou/fix/member-adaptive-voxel-size

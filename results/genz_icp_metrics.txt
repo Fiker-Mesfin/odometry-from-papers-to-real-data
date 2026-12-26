@@ -1,0 +1,10 @@
+Matched poses: 1384
+Time coverage (seconds): 278.9617896080017
+Unaligned ATE RMSE (m): 21.328096840106202
+Aligned ATE RMSE (m): 1.8376334868776876
+Aligned ATE mean (m): 1.5735039123046932
+Aligned ATE median (m): 1.3017010863116911
+Aligned ATE max (m): 3.933792734944264
+RPE translation RMSE at 1 second (m): 0.1878856810974766
+RPE rotation RMSE at 1 second (degrees): 1.9828633417850805
+RPE pairs: 1379

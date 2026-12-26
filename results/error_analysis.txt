@@ -1,0 +1,27 @@
+GENZ-ICP POSITION ERROR ANALYSIS
+Dataset: SubT-MRS Hawkins Long Corridor RC2
+
+Evaluation:
+Matched poses: 1384
+Time coverage: 278.96 seconds
+Aligned ATE RMSE: 1.8376 m
+Aligned ATE mean: 1.5735 m
+Aligned ATE median: 1.3017 m
+Aligned ATE maximum: 3.9338 m
+
+Position error at approximately 30-second intervals:
+0 s:   2.3830 m
+30 s:  0.5088 m
+60 s:  0.8980 m
+90 s:  1.2542 m
+120 s: 3.2970 m
+150 s: 3.1985 m
+180 s: 1.0785 m
+210 s: 1.3633 m
+240 s: 0.6598 m
+270 s: 2.8173 m
+
+Observation:
+Position error fluctuates throughout the sequence rather than
+increasing monotonically. Larger errors occur around 120-150 seconds
+and near the end of the sequence.
