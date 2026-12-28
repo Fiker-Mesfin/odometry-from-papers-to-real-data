@@ -3,7 +3,7 @@
 **Course:** Introduction to Robotics and Intelligent Systems  
 **Program:** BSc Software Engineering  
 **Assignment:** Odometry from Papers to Real Data  
-**Combination:** 8 — GenZ-ICP and Point-LIO  
+**Combination:** 8 — GenZ-ICP and Point-LIO and Part 6 Additional analysis
 **Academic Year:** 2026
 
 ---
