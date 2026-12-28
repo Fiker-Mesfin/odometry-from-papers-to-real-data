@@ -23,6 +23,9 @@ An additional sensitivity experiment investigates the effect of changing the Gen
 
 ## 2. Repository Structure
 
+**Note:** This repository corresponds to the **Odometry from Papers to Real Data** assignment (Combination 8). Local scripts and workspace paths originally developed under `odometry_assignment` are kept for compatibility with existing logs and commands.
+
+
 ```text
 odometry-from-papers-to-real-data/
 ├── configs/
