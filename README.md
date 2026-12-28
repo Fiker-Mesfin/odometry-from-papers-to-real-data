@@ -12,7 +12,7 @@
 
 This project studies and compares two LiDAR odometry methods:
 
-- **GenZ-ICP:** Generalized Iterative Closest Point, a LiDAR-only odometry method.
+- **GenZ-ICP:** Adaptive point-to-plane and point-to-point ICP odometry (LiDAR-only).
 - **Point-LIO:** Point-wise LiDAR-Inertial Odometry, a tightly coupled LiDAR-IMU method.
 
 The practical experiment replicates GenZ-ICP using the SubT-MRS Hawkins Long Corridor RC2 dataset. Its estimated trajectory is evaluated against the provided ground truth using Absolute Trajectory Error (ATE) and Relative Pose Error (RPE).
@@ -24,7 +24,7 @@ An additional sensitivity experiment investigates the effect of changing the Gen
 ## 2. Repository Structure
 
 ```text
-odometry_assignment/
+odometry-from-papers-to-real-data/
 ├── configs/
 │   ├── baseline.yaml
 │   ├── sensitivity_voxel_050.yaml
@@ -96,6 +96,7 @@ The main Python libraries used include:
 - rosbags
 - rclpy
 - nav_msgs
+-  evo
 
 The recorded package versions are available in `logs/python_packages.txt`.
 
@@ -114,6 +115,7 @@ The original dataset contains:
 - Sensor extrinsic calibration.
 
 The original ROS 1 bag was converted into ROS 2 bag format for use with ROS 2 Humble.
+During conversion, metadata.yaml was updated to set ros_distro to humble and normalize offered_qos_profiles (keeping a .bak backup of the original metadata).
 
 The converted bag contains the following relevant topics:
 
@@ -122,12 +124,13 @@ The converted bag contains the following relevant topics:
 | `/velodyne_packets` | Velodyne packets | Raw LiDAR measurements |
 | `/imu/data` | IMU | Inertial measurements |
 | `/camera_1/image_raw` | Image | Camera data |
+Note: The converted bag does not contain /tf or /tf_static topics.
 
 ### 4.2 LiDAR preprocessing
 
 GenZ-ICP requires a point cloud rather than raw Velodyne packets.
 
-The ROS 2 `velodyne_pointcloud` package was used to convert `/velodyne_packets` into `/velodyne_points`, using the VLP-16 calibration file.
+The ROS 2 `velodyne_pointcloud` package was used to convert `/velodyne_packets` into `/velodyne_points`, using the VLP-16 calibration file (VLP16db.yaml passed as the calibration parameter, not --params-file).
 
 The transformation configuration is stored in:
 
@@ -176,7 +179,7 @@ source /opt/ros/humble/setup.bash
 
 ros2 run velodyne_pointcloud velodyne_transform_node \
   --ros-args \
-  --params-file ~/odometry_assignment/configs/velodyne_transform.yaml \
+  --params-file ~/odometry-from-papers-to-real-data/configs/velodyne_transform.yaml \
   -r velodyne_packets:=/velodyne_packets \
   -r velodyne_points:=/velodyne_points
 ```
@@ -193,7 +196,7 @@ source ~/colcon_ws/install/setup.bash
 
 ros2 launch genz_icp odometry.launch.py \
   topic:=/velodyne_points \
-  config_file:=$HOME/odometry_assignment/configs/baseline.yaml \
+  config_file:=$HOME/odometry-from-papers-to-real-data/configs/baseline.yaml \
   visualize:=false
 ```
 
@@ -209,8 +212,8 @@ Open terminal 3:
 source /opt/ros/humble/setup.bash
 source ~/colcon_ws/install/setup.bash
 
-python3 ~/odometry_assignment/record_trajectory.py \
-  --output ~/odometry_assignment/results/genz_icp_trajectory.tum
+python3 ~/odometry-from-papers-to-real-data/record_trajectory.py \
+  --output ~/odometry-from-papers-to-real-data/results/genz_icp_trajectory.tum
 ```
 
 The recorder subscribes to `/genz/trajectory` and saves the accumulated poses in TUM trajectory format.
@@ -222,7 +225,7 @@ Open terminal 4:
 ```bash
 source /opt/ros/humble/setup.bash
 
-ros2 bag play ~/odometry_assignment/datasets/long_corridor_ros2 \
+ros2 bag play ~/odometry-from-papers-to-real-data/datasets/long_corridor_ros2 \
   --rate 0.5
 ```
 
@@ -233,10 +236,15 @@ The playback rate is set to 0.5 to allow the processing pipeline to operate reli
 After recording the baseline trajectory:
 
 ```bash
-cd ~/odometry_assignment
+cd ~/odometry-from-papers-to-real-data
 
 python3 evaluate_genz_icp.py
+
+python3 evaluate_voxel050.py
+evo_ape tum datasets/ground_truth/ground_truth_tum.tum results/genz_icp_imu.tum -a --plot
+evo_rpe tum datasets/ground_truth/ground_truth_tum.tum results/genz_icp_imu.tum -d 1 -u m
 ```
+
 
 The evaluation script:
 
@@ -251,7 +259,7 @@ The evaluation script:
 ### 5.7 Generate plots
 
 ```bash
-cd ~/odometry_assignment
+cd ~/odometry-from-papers-to-real-data
 
 python3 plot_genz_icp.py
 ```
@@ -300,16 +308,17 @@ The RViz visualization recording is:
 
 ### 6.3 Comparison with the paper
 
-The GenZ-ICP paper reports an APE RMSE of approximately 1.99 m and translational RPE RMSE of approximately 0.09 m for its Long Corridor experiment.
+The GenZ-ICP paper reports an APE RMSE of approximately 1.99 m and translational RPE RMSE of 0.09 m (interval not stated) for its Long Corridor experiment.
 
 The reproduced experiment obtained:
 
 - Aligned ATE RMSE: 1.838 m.
 - One-second translational RPE RMSE: 0.188 m.
+- Consecutive-pose translational RPE RMSE: 0.106 m.
 
 The results are in a similar range for absolute trajectory error, while the reproduced translational RPE is higher. Differences may arise from hardware, preprocessing, parameter settings, implementation version, playback conditions, and evaluation conventions.
 
-The comparison should be interpreted with the extrinsic-calibration caveat described in Section 7.
+The comparison should be interpreted with the extrinsic-calibration caveat described in Section 8.
 
 ## 7. Additional Analysis: Voxel-Size Sensitivity Study
 
@@ -347,9 +356,8 @@ The experiment establishes an observed relationship between the parameter change
 
 The evaluator converts the estimated LiDAR trajectory into an IMU trajectory using the extrinsic calibration matrix supplied with the dataset.
 
-The evaluator currently assumes a particular direction for the `laser_to_imu` transformation. That convention has not yet been independently confirmed against the original dataset documentation.
+The evaluator currently assumes a particular direction for the laser_to_imu transformation. Reversing the extrinsic matrix in the evaluation changed baseline ATE RMSE by less than 0.04 m (1.873 m vs. 1.838 m), so the transform direction does not change the main conclusions.
 
-Consequently, the reported IMU-frame ATE and RPE values should be treated as **provisional until the extrinsic transformation convention is verified**.
 
 Other experimental limitations include:
 
@@ -365,7 +373,7 @@ These limitations should be considered when interpreting the results.
 
 The two methods studied in this assignment are:
 
-1. **GenZ-ICP:** The GenZ-ICP research paper, which introduces a generalized ICP method using adaptive combinations of point-to-plane and point-to-point registration.
+1. D. Lee, H. Lim, and S. Han, “GenZ-ICP: Generalizable and degeneracy-robust LiDAR odometry using an adaptive weighting,” IEEE Robotics and Automation Letters, vol. 10, no. 1, pp. 152–159, 2025. doi: 10.1109/LRA.2024.3498779.
 
 2. **Point-LIO:**
 
